@@ -1,58 +1,180 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Clínica API
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema web con API RESTful para la gestión de pacientes, odontólogos, citas, tratamientos y pagos de una clínica odontológica, desarrollado con Laravel.
 
-## About Laravel
+## Requisitos
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2+
+- Composer
+- MySQL 8.0
+- Servidor local (Laragon, XAMPP o equivalente)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Instalación
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Clonar el repositorio y entrar al directorio:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/76321245-ai/Clinica-api.git
+cd Clinica-api
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Instalar dependencias de PHP:
 
-## Contributing
+```bash
+composer install
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Copiar el archivo de entorno y generar la clave de la aplicación:
 
-## Code of Conduct
+```bash
+cp .env.example .env
+php artisan key:generate
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Configurar la base de datos en `.env`:
 
-## Security Vulnerabilities
+```
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=clinica
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Crear la base de datos y las tablas ejecutando el script incluido:
 
-## License
+```
+database/clinica.sql
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+(ábrelo con HeidiSQL, MySQL Workbench o phpMyAdmin — crea la base `Clinica`, sus tablas, llaves foráneas, restricciones y datos de ejemplo).
+
+Crear un usuario para iniciar sesión (no hay registro público):
+
+```bash
+php artisan tinker
+```
+
+```php
+$user = new \App\Models\User();
+$user->name = 'Admin';
+$user->email = 'admin@clinica.com';
+$user->password = '123456'; // se hashea automáticamente
+$user->save();
+exit
+```
+
+Iniciar el servidor de desarrollo:
+
+```bash
+php artisan serve
+```
+
+La aplicación estará disponible en `http://127.0.0.1:8000`.
+
+## Autenticación
+
+El sistema usa el sistema de autenticación nativo de Laravel (guard `web`), con sesiones y contraseñas hasheadas (bcrypt). No es autenticación por token: el acceso a los módulos y a las rutas de la API depende de tener una sesión iniciada en el navegador.
+
+**Iniciar sesión**
+
+```
+POST /login
+Content-Type: application/x-www-form-urlencoded
+
+email=admin@clinica.com
+password=123456
+```
+
+Respuesta exitosa: redirección a `/` (Dashboard) con la sesión ya iniciada.
+
+**Cerrar sesión**
+
+```
+POST /logout
+```
+
+Todas las rutas de vistas y de la API (excepto `/login`) requieren sesión activa; de lo contrario redirigen a `/login`.
+
+## Endpoints
+
+### Vistas
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/login` | Formulario de inicio de sesión |
+| GET | `/` | Dashboard |
+| GET | `/pacientes` | Vista del módulo Pacientes |
+| GET | `/odontologos` | Vista del módulo Odontólogos |
+| GET | `/citas` | Vista del módulo Citas |
+| GET | `/tratamientos` | Vista del módulo Tratamientos |
+| GET | `/pagos` | Vista del módulo Pagos |
+
+### API — Pacientes
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/pacientes` | Listar todos los pacientes |
+| POST | `/api/pacientes` | Registrar un paciente |
+| GET | `/api/pacientes/{id}` | Ver un paciente |
+| PUT | `/api/pacientes/{id}` | Actualizar un paciente |
+| DELETE | `/api/pacientes/{id}` | Eliminar un paciente |
+
+### API — Odontólogos
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/odontologos` | Listar todos los odontólogos |
+| POST | `/api/odontologos` | Registrar un odontólogo |
+| GET | `/api/odontologos/{id}` | Ver un odontólogo |
+| PUT | `/api/odontologos/{id}` | Actualizar un odontólogo |
+| DELETE | `/api/odontologos/{id}` | Eliminar un odontólogo |
+
+### API — Citas
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/citas` | Listar todas las citas (incluye datos de paciente y odontólogo) |
+| POST | `/api/citas` | Registrar una cita |
+| GET | `/api/citas/{id}` | Ver una cita |
+| PUT | `/api/citas/{id}` | Actualizar una cita |
+| DELETE | `/api/citas/{id}` | Eliminar una cita |
+
+### API — Tratamientos
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/tratamientos` | Listar todos los tratamientos (incluye cita, paciente y odontólogo) |
+| POST | `/api/tratamientos` | Registrar un tratamiento |
+| GET | `/api/tratamientos/{id}` | Ver un tratamiento |
+| PUT | `/api/tratamientos/{id}` | Actualizar un tratamiento |
+| DELETE | `/api/tratamientos/{id}` | Eliminar un tratamiento |
+
+### API — Pagos
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/pagos` | Listar todos los pagos (incluye tratamiento, cita y paciente) |
+| POST | `/api/pagos` | Registrar un pago (importe > 100) |
+| GET | `/api/pagos/{id}` | Ver un pago |
+| PUT | `/api/pagos/{id}` | Actualizar un pago |
+| DELETE | `/api/pagos/{id}` | Eliminar un pago |
+
+## Pruebas
+
+```bash
+php artisan test --verbose
+```
+
+Con cobertura (requiere Xdebug o PCOV):
+
+```bash
+php artisan test --coverage --verbose
+```
+
+## Notas
+
+- Las claves primarias de `paciente`, `odontologo`, `cita`, `tratamiento` y `pago` no son autoincrementales; se ingresan manualmente siguiendo el formato definido en cada tabla (por ejemplo `O001`, `C001`, `T001`, `P001`).
+- El frontend (Blade + JavaScript) consume estos mismos endpoints mediante `fetch`, sin recargar la página en cada operación.
+- No existe registro público de usuarios; los usuarios se crean manualmente vía `php artisan tinker`.
