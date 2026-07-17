@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  db_clinica:
+    image: mysql:8.0
+    container_name: clinica_db
+    restart: always
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: clinica
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - db_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: clinica_phpmyadmin
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db_clinica
+      PMA_USER: root
+      PMA_PASSWORD: root
+    depends_on:
+      - db_clinica
+
+volumes:
+  db_data:
