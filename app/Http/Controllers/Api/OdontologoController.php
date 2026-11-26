@@ -8,59 +8,116 @@ use Illuminate\Http\Request;
 
 class OdontologoController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(Odontologo::all(), 200);
+        $fields = $request->user()->isPaciente()
+            ? ['idodontologo', 'nomodontologo', 'especialidad']
+            : ['idodontologo', 'nomodontologo', 'especialidad', 'telefono', 'tarifa'];
+        return response()->json(Odontologo::orderBy('nomodontologo')->get($fields), 200);
     }
 
     public function store(Request $request)
     {
+        $user = $request->user();
+        if ($user && $user->isPaciente()) {
+            return response()->json([
+                'message' => 'Acceso denegado. No tiene permisos para registrar odontólogos.',
+            ], 403);
+        }
+
         $request->validate([
-            'idodontologo' => 'required|string|max:4',
-            'nomodontologo' => 'required|string|max:40',
-            'especialidad' => 'required|string|max:40',
-            'telefono' => 'nullable|string|max:15',
-            'tarifa' => 'required|numeric'
+            'idodontologo'  => 'required|string|max:4|unique:odontologo,idodontologo',
+            'nomodontologo' => 'required|string|min:3|max:40',
+            'especialidad'  => 'required|string|min:3|max:40',
+            'telefono'      => ['required', 'regex:/^[0-9]{9}$/'],
+            'tarifa'        => ['required', 'numeric', 'min:0', 'not_regex:/[eE]/'],
+        ], [
+            'idodontologo.required'  => 'El ID del odontólogo es obligatorio.',
+            'idodontologo.unique'    => 'Este ID de odontólogo ya está registrado.',
+            'nomodontologo.required' => 'El nombre del odontólogo es obligatorio.',
+            'nomodontologo.min'      => 'El nombre debe tener al menos 3 caracteres.',
+            'especialidad.required'  => 'La especialidad es obligatoria.',
+            'telefono.required'      => 'El número de celular es obligatorio.',
+            'telefono.regex'         => 'El número de celular debe contener exactamente 9 dígitos numéricos.',
+            'tarifa.required'        => 'La tarifa es obligatoria.',
+            'tarifa.numeric'         => 'La tarifa debe ser un valor numérico válido.',
+            'tarifa.min'             => 'La tarifa no puede ser negativa.',
+            'tarifa.not_regex'       => 'La tarifa debe ser un número válido.',
         ]);
 
-        $odontologo = Odontologo::create($request->all());
+        $odontologo = Odontologo::create($request->only([
+            'idodontologo',
+            'nomodontologo',
+            'especialidad',
+            'telefono',
+            'tarifa',
+        ]));
 
         return response()->json([
             'mensaje' => 'Odontólogo registrado correctamente',
-            'data' => $odontologo
+            'data'    => $odontologo,
         ], 201);
     }
 
-    public function show(string $id)
+    public function show(Request $request, string $id)
     {
-        return response()->json(Odontologo::findOrFail($id), 200);
+        $fields = $request->user()->isPaciente() ? ['idodontologo', 'nomodontologo', 'especialidad'] : ['*'];
+        return response()->json(Odontologo::findOrFail($id, $fields), 200);
     }
 
     public function update(Request $request, string $id)
     {
+        $user = $request->user();
+        if ($user && $user->isPaciente()) {
+            return response()->json([
+                'message' => 'Acceso denegado. No tiene permisos para actualizar odontólogos.',
+            ], 403);
+        }
+
         $odontologo = Odontologo::findOrFail($id);
 
         $request->validate([
-            'nomodontologo' => 'sometimes|required|string|max:40',
-            'especialidad' => 'sometimes|required|string|max:40',
-            'telefono' => 'nullable|string|max:15',
-            'tarifa' => 'sometimes|required|numeric'
+            'nomodontologo' => 'sometimes|required|string|min:3|max:40',
+            'especialidad'  => 'sometimes|required|string|min:3|max:40',
+            'telefono'      => ['sometimes', 'required', 'regex:/^[0-9]{9}$/'],
+            'tarifa'        => ['sometimes', 'required', 'numeric', 'min:0', 'not_regex:/[eE]/'],
+        ], [
+            'nomodontologo.required' => 'El nombre del odontólogo es obligatorio.',
+            'especialidad.required'  => 'La especialidad es obligatoria.',
+            'telefono.required'      => 'El número de celular es obligatorio.',
+            'telefono.regex'         => 'El número de celular debe contener exactamente 9 dígitos numéricos.',
+            'tarifa.required'        => 'La tarifa es obligatoria.',
+            'tarifa.numeric'         => 'La tarifa debe ser un valor numérico válido.',
+            'tarifa.min'             => 'La tarifa no puede ser negativa.',
+            'tarifa.not_regex'       => 'La tarifa debe ser un número válido.',
         ]);
 
-        $odontologo->update($request->all());
+        $odontologo->update($request->only([
+            'nomodontologo',
+            'especialidad',
+            'telefono',
+            'tarifa',
+        ]));
 
         return response()->json([
             'mensaje' => 'Odontólogo actualizado correctamente',
-            'data' => $odontologo
+            'data'    => $odontologo,
         ], 200);
     }
 
-    public function destroy(string $id)
+    public function destroy(Request $request, string $id)
     {
+        $user = $request->user();
+        if ($user && $user->isPaciente()) {
+            return response()->json([
+                'message' => 'Acceso denegado. No tiene permisos para eliminar odontólogos.',
+            ], 403);
+        }
+
         Odontologo::findOrFail($id)->delete();
 
         return response()->json([
-            'mensaje' => 'Odontólogo eliminado correctamente'
+            'mensaje' => 'Odontólogo eliminado correctamente',
         ], 200);
     }
 }

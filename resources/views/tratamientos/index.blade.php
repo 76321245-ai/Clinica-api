@@ -4,12 +4,21 @@
 @section('titulo_pagina', 'Tratamientos')
 
 @section('content')
+<p class="module-hint">Consulta los tratamientos y sus costos. Las opciones de cada registro están en Opciones.</p>
 
     <div class="actions-bar">
 
-        <div class="input-box">
-            <i class="fa fa-search"></i>
-            <input type="text" id="buscarTratamiento" placeholder="Buscar tratamiento">
+        <div style="display: flex; gap: 12px; align-items: center; flex: 1; flex-wrap: wrap;">
+            <div class="input-box" style="max-width: 300px;">
+                <i class="fa fa-search"></i>
+                <input aria-label="Buscar tratamiento o paciente" type="text" id="buscarTratamiento" placeholder="Buscar tratamiento o paciente">
+            </div>
+
+            <div style="min-width: 240px;">
+                <select id="filtroPacienteTratamiento" style="width: 100%; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 13.5px; font-weight: 600; background: #f8fafc;">
+                    <option value="">Todos los pacientes (Historial completo)</option>
+                </select>
+            </div>
         </div>
 
         <button class="btn edit" id="btnNuevo">
@@ -23,17 +32,7 @@
 
         <table>
 
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Cita</th>
-                    <th>Paciente</th>
-                    <th>Descripción</th>
-                    <th>Costo</th>
-                    <th>Observaciones</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
+            <thead><tr><th>Tratamiento</th><th>Paciente</th><th>Tipo</th><th>Costo</th><th aria-label="Acciones">Acciones</th></tr></thead>
 
             <tbody id="tablaTratamientos">
             </tbody>
@@ -53,27 +52,50 @@
 
             <div class="modal-body">
 
-                <label>ID Tratamiento</label>
-                <input type="text" id="idTratamiento" maxlength="4" placeholder="Ej: T026">
+                <div id="alertaTratamiento" class="inline-alert"></div>
 
-                <label>Cita</label>
-                <select id="selectCita">
-                    <option value="">Seleccione una cita</option>
+                <div class="form-grid-2">
+                    <div>
+                        <label for="idTratamiento">ID Tratamiento <span style="color: #ef4444;">*</span></label>
+                        <input aria-label="Ej: T033" type="text" id="idTratamiento" maxlength="4" placeholder="Ej: T033" required>
+                    </div>
+                    <div>
+                        <label for="selectCita">Cita Asociada <span style="color: #ef4444;">*</span></label>
+                        <select id="selectCita" required>
+                            <option value="">Seleccione una cita</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label for="tipoTratamiento">Tipo de Tratamiento <span style="color: #ef4444;">*</span></label>
+                <select id="tipoTratamiento" required>
+                    <option value="">Seleccione un tipo de tratamiento</option>
+                    <option value="Limpieza / Profilaxis">Limpieza / Profilaxis</option>
+                    <option value="Curación / Restauración">Curación / Restauración</option>
+                    <option value="Endodoncia">Endodoncia</option>
+                    <option value="Ortodoncia">Ortodoncia</option>
+                    <option value="Extracción">Extracción</option>
+                    <option value="Implante Dental">Implante Dental</option>
+                    <option value="Blanqueamiento">Blanqueamiento</option>
+                    <option value="Periodoncia">Periodoncia</option>
+                    <option value="Prótesis Dental">Prótesis Dental</option>
+                    <option value="Otro">Otro</option>
                 </select>
 
-                <label>Descripción</label>
-                <input type="text" id="descripcion">
+                <label for="descripcion">Descripción del Tratamiento <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: Profilaxis y destartraje ultrasónico" type="text" id="descripcion" placeholder="Ej: Profilaxis y destartraje ultrasónico" required>
 
-                <label>Costo</label>
-                <input type="number" id="costo" step="0.01">
+                <label for="costo">Costo (S/.) <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: 150.00" type="text" id="costo" inputmode="decimal" placeholder="Ej: 150.00" required>
 
-                <label>Observaciones</label>
-                <input type="text" id="observaciones">
+                <label for="observaciones">Observaciones Clínicas <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: Sesión completada, control en 6 meses" type="text" id="observaciones" placeholder="Ej: Sesión completada, control en 6 meses" required>
 
                 <br><br>
 
-                <button class="btn edit" id="guardarTratamiento">
-                    Guardar
+                <button class="btn edit" id="guardarTratamiento" style="width: 100%; justify-content: center; padding: 12px;">
+                    <i class="fa-solid fa-check"></i>
+                    Guardar Tratamiento
                 </button>
 
             </div>
@@ -85,5 +107,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/tratamientos.js') }}"></script>
+    <script src="{{ asset('js/tratamientos.js') }}?v={{ file_exists(public_path('js/tratamientos.js')) ? filemtime(public_path('js/tratamientos.js')) : 1 }}"></script>
 @endpush

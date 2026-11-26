@@ -4,18 +4,28 @@
 @section('titulo_pagina', 'Pagos')
 
 @section('content')
+<p class="module-hint">Consulta los pagos y encuentra sus comprobantes en Opciones.</p>
+
+@php
+    $esPaciente = auth()->check() && auth()->user()->isPaciente();
+@endphp
 
     <div class="actions-bar">
 
-        <div class="input-box">
-            <i class="fa fa-search"></i>
-            <input type="text" id="buscarPago" placeholder="Buscar pago">
+        <div style="display: flex; gap: 12px; align-items: center; flex: 1; flex-wrap: wrap;">
+            <div class="input-box" style="max-width: 280px;">
+                <i class="fa fa-search"></i>
+                <input aria-label="Buscar paciente, DNI o concepto" type="text" id="buscarPago" placeholder="Filtrar tabla por paciente o concepto">
+            </div>
+
         </div>
 
+        @if(!$esPaciente)
         <button class="btn edit" id="btnNuevo">
             <i class="fa fa-plus"></i>
             Nuevo Pago
         </button>
+        @endif
 
     </div>
 
@@ -23,17 +33,7 @@
 
         <table>
 
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Tratamiento</th>
-                    <th>Paciente</th>
-                    <th>Cuota</th>
-                    <th>Fecha</th>
-                    <th>Importe</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
+            <thead><tr><th>Paciente</th><th>Tratamiento</th><th>Fecha</th><th>Método</th><th>Importe</th><th aria-label="Acciones">Acciones</th></tr></thead>
 
             <tbody id="tablaPagos">
             </tbody>
@@ -42,6 +42,7 @@
 
     </div>
 
+    @if(!$esPaciente)
     <div id="modalPago" class="modal">
 
         <div class="modal-content">
@@ -53,27 +54,49 @@
 
             <div class="modal-body">
 
-                <label>ID Pago</label>
-                <input type="text" id="idPago" maxlength="4" placeholder="Ej: P026">
+                <div id="alertaPago" class="inline-alert"></div>
 
-                <label>Tratamiento</label>
-                <select id="selectTratamiento">
+                <label for="idPago">ID Pago <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: P033" type="text" id="idPago" maxlength="4" placeholder="Ej: P033" required>
+
+                <label for="selectTratamiento">Tratamiento Asociado <span style="color: #ef4444;">*</span></label>
+                <select id="selectTratamiento" required>
                     <option value="">Seleccione un tratamiento</option>
                 </select>
 
-                <label>Cuota</label>
-                <input type="number" id="cuota" min="1">
+                <div class="form-grid-2">
+                    <div>
+                        <label for="cuota">Número de Cuota <span style="color: #ef4444;">*</span></label>
+                        <input aria-label="Ej: 1" type="text" id="cuota" inputmode="numeric" placeholder="Ej: 1" required>
+                    </div>
+                    <div>
+                        <label for="fecha">Fecha de Pago <span style="color: #ef4444;">*</span></label>
+                        <input type="date" id="fecha" value="{{ date('Y-m-d') }}" required>
+                    </div>
+                </div>
 
-                <label>Fecha</label>
-                <input type="date" id="fecha">
-
-                <label>Importe (mínimo 101)</label>
-                <input type="number" id="importe" step="0.01" min="101">
+                <div class="form-grid-2">
+                    <div>
+                        <label for="metodoPago">Método de Pago <span style="color: #ef4444;">*</span></label>
+                        <select id="metodoPago" required>
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Tarjeta">Tarjeta</option>
+                            <option value="Transferencia">Transferencia</option>
+                            <option value="Yape">Yape</option>
+                            <option value="Plin">Plin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="importe">Importe (S/.) <span style="color: #ef4444;">*</span></label>
+                        <input aria-label="Ej: 150.00" type="text" id="importe" inputmode="decimal" placeholder="Ej: 150.00" required>
+                    </div>
+                </div>
 
                 <br><br>
 
-                <button class="btn edit" id="guardarPago">
-                    Guardar
+                <button class="btn edit" id="guardarPago" style="width: 100%; justify-content: center; padding: 12px;">
+                    <i class="fa-solid fa-check"></i>
+                    Guardar Pago
                 </button>
 
             </div>
@@ -81,9 +104,10 @@
         </div>
 
     </div>
+    @endif
 
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/pagos.js') }}"></script>
+    <script src="{{ asset('js/pagos.js') }}?v={{ file_exists(public_path('js/pagos.js')) ? filemtime(public_path('js/pagos.js')) : 1 }}"></script>
 @endpush

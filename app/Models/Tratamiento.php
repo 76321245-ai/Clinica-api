@@ -19,6 +19,7 @@ class Tratamiento extends Model
     protected $fillable = [
         'idtratamiento',
         'idcita',
+        'tipo_tratamiento',
         'descripcion',
         'costo',
         'observaciones'

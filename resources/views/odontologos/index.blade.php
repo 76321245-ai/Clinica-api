@@ -4,12 +4,13 @@
 @section('titulo_pagina', 'Odontólogos')
 
 @section('content')
+<p class="module-hint">Consulta y gestiona el equipo de la clínica.</p>
 
     <div class="actions-bar">
 
         <div class="input-box">
             <i class="fa fa-search"></i>
-            <input type="text" id="buscarOdontologo" placeholder="Buscar odontólogo">
+            <input aria-label="Buscar odontólogo por nombre o especialidad" type="text" id="buscarOdontologo" placeholder="Buscar odontólogo por nombre o especialidad">
         </div>
 
         <button class="btn edit" id="btnNuevo">
@@ -23,16 +24,7 @@
 
         <table>
 
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nombre</th>
-                    <th>Especialidad</th>
-                    <th>Teléfono</th>
-                    <th>Tarifa</th>
-                    <th>Acciones</th>
-                </tr>
-            </thead>
+            <thead><tr><th>Odontólogo</th><th>Especialidad</th><th>Teléfono</th><th>Tarifa</th><th aria-label="Acciones">Acciones</th></tr></thead>
 
             <tbody id="tablaOdontologos">
             </tbody>
@@ -52,25 +44,28 @@
 
             <div class="modal-body">
 
-                <label>ID Odontólogo</label>
-                <input type="text" id="idOdontologo" maxlength="4" placeholder="Ej: O010">
+                <div id="alertaOdontologo" style="display: none; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; font-weight: 600;"></div>
 
-                <label>Nombre</label>
-                <input type="text" id="nomodontologo">
+                <label>ID Odontólogo <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: O010" type="text" id="idOdontologo" maxlength="4" placeholder="Ej: O010" required>
 
-                <label>Especialidad</label>
-                <input type="text" id="especialidad">
+                <label>Nombre Completo <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: Dra. Elena Pérez" type="text" id="nomodontologo" placeholder="Ej: Dra. Elena Pérez" required>
 
-                <label>Teléfono</label>
-                <input type="text" id="telefono">
+                <label>Especialidad <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: Ortodoncia y Brackets" type="text" id="especialidad" placeholder="Ej: Ortodoncia y Brackets" required>
 
-                <label>Tarifa</label>
-                <input type="number" id="tarifa" step="0.01">
+                <label>Teléfono / Celular (9 dígitos) <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: 987654321" type="text" id="telefono" maxlength="9" placeholder="Ej: 987654321" inputmode="numeric" required>
+
+                <label>Tarifa de Consulta (S/.) <span style="color: #ef4444;">*</span></label>
+                <input aria-label="Ej: 120.00" type="text" id="tarifa" inputmode="decimal" placeholder="Ej: 120.00" required>
 
                 <br><br>
 
-                <button class="btn edit" id="guardarOdontologo">
-                    Guardar
+                <button class="btn edit" id="guardarOdontologo" style="width: 100%; justify-content: center; padding: 12px;">
+                    <i class="fa-solid fa-check"></i>
+                    Guardar Odontólogo
                 </button>
 
             </div>
@@ -82,5 +77,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/odontologos.js') }}"></script>
+    <script src="{{ asset('js/odontologos.js') }}?v={{ file_exists(public_path('js/odontologos.js')) ? filemtime(public_path('js/odontologos.js')) : 1 }}"></script>
 @endpush

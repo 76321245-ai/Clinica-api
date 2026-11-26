@@ -1,8 +1,19 @@
 *.log
 .DS_Store
 .env
+.env.docker
+.env.*
+!.env.example
+!.env.docker.example
+clinica_backup.sql
+database/clinica.sql
+*.docx
+*.pdf
+*.pptx
+public/img/captura*
 .env.backup
 .env.production
+.env.staging
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -25,3 +36,4 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+.env.staging

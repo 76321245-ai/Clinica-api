@@ -20,11 +20,41 @@ class Paciente extends Model
         'direccion',
         'telefono',
         'dni',
-        'correo'
+        'correo',
+        'fecha_registro'
     ];
+
+    protected $appends = ['dni'];
+
+    public function getDniAttribute()
+    {
+        return $this->attributes['dni'] ?? $this->attributes['Dni'] ?? null;
+    }
 
     public function citas()
     {
         return $this->hasMany(Cita::class, 'idpaciente', 'idpaciente');
+    }
+
+    public function historiales()
+    {
+        return $this->hasMany(HistorialClinico::class, 'idpaciente', 'idpaciente');
+    }
+
+    public function diagnosticos()
+    {
+        return $this->hasMany(Diagnostico::class, 'idpaciente', 'idpaciente');
+    }
+
+    public function tratamientos()
+    {
+        return $this->hasManyThrough(
+            Tratamiento::class,
+            Cita::class,
+            'idpaciente',
+            'idcita',
+            'idpaciente',
+            'idcita'
+        );
     }
 }

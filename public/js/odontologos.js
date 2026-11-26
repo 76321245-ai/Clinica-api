@@ -1,3 +1,4 @@
+let odontologosData = [];
 const API = "/api/odontologos";
 
 const modal = document.getElementById("modalOdontologo");
@@ -6,314 +7,264 @@ const cerrarModal = document.getElementById("cerrarModal");
 const guardarOdontologo = document.getElementById("guardarOdontologo");
 const tablaOdontologos = document.getElementById("tablaOdontologos");
 const buscarOdontologo = document.getElementById("buscarOdontologo");
+const alertaOdontologo = document.getElementById("alertaOdontologo");
+
+const inputIdOdontologo = document.getElementById("idOdontologo");
+const inputNomOdontologo = document.getElementById("nomodontologo");
+const inputEspecialidad = document.getElementById("especialidad");
+const inputTelefono = document.getElementById("telefono");
+const inputTarifa = document.getElementById("tarifa");
 
 let editando = false;
 
+// CP-041: Marcar error si ingresan caracteres no numéricos en el teléfono
+if (inputTelefono) {
+    inputTelefono.addEventListener("input", function () {
+        const val = this.value.trim();
+        this.classList.toggle("input-error", val !== "" && !/^[0-9]+$/.test(val));
+    });
+}
+
+function normalizarEntradaDecimal(valor) {
+    let resultado = String(valor);
+    const primerPunto = resultado.indexOf(".");
+    if (primerPunto !== -1) {
+        let parteEntera = resultado.slice(0, primerPunto);
+        const parteDecimal = resultado.slice(primerPunto + 1).replace(/\./g, "");
+        parteEntera = parteEntera.replace(/^0+(?=\d)/, "");
+        resultado = `${parteEntera}.${parteDecimal}`;
+    } else {
+        resultado = resultado.replace(/^0+(?=\d)/, "");
+    }
+    return resultado;
+}
+
+if (inputTarifa) {
+    inputTarifa.addEventListener("input", function () {
+        const normalizado = normalizarEntradaDecimal(this.value);
+        if (this.value !== normalizado) {
+            this.value = normalizado;
+        }
+        const val = this.value.trim();
+        this.classList.toggle("input-error", val !== "" && !/^\d+(\.\d{0,2})?$/.test(val));
+    });
+}
+
 btnNuevo.addEventListener("click", () => {
-
     limpiarFormulario();
-
     editando = false;
-
-    document.getElementById("tituloModal").textContent = "Nuevo Odontólogo";
-
-    document.getElementById("idOdontologo").disabled = false;
-
-    modal.style.display = "block";
-
+    document.getElementById("tituloModal").innerHTML = '<i class="fa-solid fa-user-plus" style="color: var(--primary); margin-right: 8px;"></i>Nuevo Odontólogo';
+    inputIdOdontologo.disabled = false;
+    if (alertaOdontologo) alertaOdontologo.style.display = "none";
+    modal.style.display = "flex";
 });
 
 cerrarModal.addEventListener("click", () => {
-
     modal.style.display = "none";
-
     limpiarFormulario();
-
     editando = false;
-
-    document.getElementById("idOdontologo").disabled = false;
-
+    inputIdOdontologo.disabled = false;
 });
 
 window.addEventListener("click", (e) => {
-
     if (e.target == modal) {
-
         modal.style.display = "none";
-
+        limpiarFormulario();
+        editando = false;
     }
-
 });
 
 document.addEventListener("keydown", function (e) {
-
     if (e.key === "Escape") {
-
         modal.style.display = "none";
-
         limpiarFormulario();
-
         editando = false;
-
     }
-
 });
 
 function limpiarFormulario() {
-
-    document.getElementById("idOdontologo").value = "";
-    document.getElementById("nomodontologo").value = "";
-    document.getElementById("especialidad").value = "";
-    document.getElementById("telefono").value = "";
-    document.getElementById("tarifa").value = "";
-
+    inputIdOdontologo.value = "";
+    inputNomOdontologo.value = "";
+    inputEspecialidad.value = "";
+    inputTelefono.value = "";
+    inputTarifa.value = "";
+    inputTelefono.classList.remove("input-error");
+    inputTarifa.classList.remove("input-error");
+    if (alertaOdontologo) alertaOdontologo.style.display = "none";
 }
 
+function mostrarAlerta(msg, tipo = "error") {
+    if (!alertaOdontologo) {
+        UI.notify(msg);
+        return;
+    }
+    alertaOdontologo.style.display = "block";
+    if (tipo === "error") {
+        alertaOdontologo.style.background = "#fee2e2";
+        alertaOdontologo.style.color = "#991b1b";
+    } else {
+        alertaOdontologo.style.background = "#d1fae5";
+        alertaOdontologo.style.color = "#065f46";
+    }
+    alertaOdontologo.textContent = msg;
+}
+
+// Mostrar todos los odontólogos
 async function listarOdontologos() {
-
-    try {
-
-        const respuesta = await fetch(API);
-
-        const odontologos = await respuesta.json();
-
-        tablaOdontologos.innerHTML = "";
-
-        odontologos.forEach(o => {
-
-            tablaOdontologos.innerHTML += `
-
-                <tr>
-
-                    <td>${o.idodontologo}</td>
-
-                    <td>${o.nomodontologo}</td>
-
-                    <td>${o.especialidad}</td>
-
-                    <td>${o.telefono ?? ""}</td>
-
-                    <td>${o.tarifa}</td>
-
-                    <td>
-
-                        <button
-                            class="btn edit"
-                            onclick="editarOdontologo('${o.idodontologo}')">
-
-                            Editar
-
-                        </button>
-
-                        <button
-                            class="btn delete"
-                            onclick="eliminarOdontologo('${o.idodontologo}')">
-
-                            Eliminar
-
-                        </button>
-
-                    </td>
-
-                </tr>
-
-            `;
-
-        });
-
-    }
-    catch (error) {
-
-        console.error(error);
-
-        alert("No se pudo conectar con la API.");
-
-    }
-
+    return UI.loadTable(tablaOdontologos, async () => {
+        odontologosData = await UI.json(API);
+        UI.localTable(tablaOdontologos, odontologosData, UI.renderers.odontologo, buscarOdontologo.value);
+    });
 }
 
+// Guardar (Registrar o Actualizar)
 guardarOdontologo.addEventListener("click", async () => {
-
     const odontologo = {
-
-        idodontologo: document.getElementById("idOdontologo").value.trim(),
-        nomodontologo: document.getElementById("nomodontologo").value.trim(),
-        especialidad: document.getElementById("especialidad").value.trim(),
-        telefono: document.getElementById("telefono").value.trim(),
-        tarifa: document.getElementById("tarifa").value.trim()
-
+        idodontologo: inputIdOdontologo.value.trim(),
+        nomodontologo: inputNomOdontologo.value.trim(),
+        especialidad: inputEspecialidad.value.trim(),
+        telefono: inputTelefono.value.trim(),
+        tarifa: inputTarifa.value.trim()
     };
 
+    // 1. VALIDACIÓN: NO PERMITIR CAMPOS VACÍOS
     if (
-        odontologo.idodontologo === "" ||
-        odontologo.nomodontologo === "" ||
-        odontologo.especialidad === "" ||
-        odontologo.tarifa === ""
+        !odontologo.idodontologo ||
+        !odontologo.nomodontologo ||
+        !odontologo.especialidad ||
+        !odontologo.telefono ||
+        !odontologo.tarifa
     ) {
-
-        alert("Complete todos los campos obligatorios.");
-
+        mostrarAlerta("Todos los campos son obligatorios. No se permite registrar con campos vacíos.");
         return;
-
     }
 
+    // 2. VALIDACIÓN: NOMBRE MÍNIMO 3 CARACTERES
+    if (odontologo.nomodontologo.length < 3) {
+        mostrarAlerta("El nombre debe tener al menos 3 caracteres.");
+        return;
+    }
+
+    // 3. VALIDACIÓN: CELULAR EXACTAMENTE 9 DÍGITOS
+    if (!/^[0-9]{9}$/.test(odontologo.telefono)) {
+        inputTelefono.classList.add("input-error");
+        mostrarAlerta("El número de celular solo permite exactamente 9 dígitos numéricos.");
+        inputTelefono.focus();
+        return;
+    }
+
+    // 4. VALIDACIÓN: TARIFA NUMÉRICA VÁLIDA (CP-041)
+    if (!/^\d+(\.\d{1,2})?$/.test(odontologo.tarifa) || Number(odontologo.tarifa) < 0) {
+        inputTarifa.classList.add("input-error");
+        mostrarAlerta("La tarifa solo permite valores numéricos válidos mayores o iguales a 0.");
+        inputTarifa.focus();
+        return;
+    }
+
+    guardarOdontologo.disabled = true;
+    guardarOdontologo.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando...';
+
     try {
-
         let respuesta;
-
         if (editando) {
-
             respuesta = await fetch(API + "/" + odontologo.idodontologo, {
-
                 method: "PUT",
-
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
                 },
-
                 body: JSON.stringify(odontologo)
-
             });
-
         } else {
-
             respuesta = await fetch(API, {
-
                 method: "POST",
-
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
                 },
-
                 body: JSON.stringify(odontologo)
-
             });
-
         }
 
+        const data = await respuesta.json();
+
         if (!respuesta.ok) {
-
-            const error = await respuesta.json();
-
-            console.log(error);
-
-            alert("Ocurrió un error al guardar el odontólogo.");
-
+            const errorMsg = data.message || data.error || (data.errors ? Object.values(data.errors).flat().join(" ") : "Ocurrió un error al guardar el odontólogo.");
+            mostrarAlerta(errorMsg);
+            guardarOdontologo.disabled = false;
+            guardarOdontologo.innerHTML = '<i class="fa-solid fa-check"></i> Guardar Odontólogo';
             return;
-
         }
 
         modal.style.display = "none";
-
         limpiarFormulario();
-
-        listarOdontologos();
-
-        alert(editando ? "Odontólogo actualizado correctamente." : "Odontólogo registrado correctamente.");
-
-    }
-    catch (error) {
-
+        await listarOdontologos();
+        UI.notify(editando ? "Odontólogo actualizado correctamente." : "Odontólogo registrado correctamente.");
+    } catch (error) {
         console.error(error);
-
-        alert("Error de conexión con la API.");
-
+        mostrarAlerta("Error de conexión con el servidor.");
+    } finally {
+        guardarOdontologo.disabled = false;
+        guardarOdontologo.innerHTML = '<i class="fa-solid fa-check"></i> Guardar Odontólogo';
     }
-
 });
 
+// Editar odontólogo
 async function editarOdontologo(id) {
-
     try {
-
         const respuesta = await fetch(API + "/" + id);
-
         const odontologo = await respuesta.json();
 
-        document.getElementById("tituloModal").textContent = "Editar Odontólogo";
+        limpiarFormulario();
+        document.getElementById("tituloModal").innerHTML = '<i class="fa-solid fa-user-pen" style="color: var(--primary); margin-right: 8px;"></i>Editar Odontólogo';
 
-        document.getElementById("idOdontologo").value = odontologo.idodontologo;
-        document.getElementById("nomodontologo").value = odontologo.nomodontologo;
-        document.getElementById("especialidad").value = odontologo.especialidad;
-        document.getElementById("telefono").value = odontologo.telefono;
-        document.getElementById("tarifa").value = odontologo.tarifa;
+        inputIdOdontologo.value = odontologo.idodontologo;
+        inputNomOdontologo.value = odontologo.nomodontologo;
+        inputEspecialidad.value = odontologo.especialidad;
+        inputTelefono.value = odontologo.telefono ?? "";
+        inputTarifa.value = odontologo.tarifa;
 
-        document.getElementById("idOdontologo").disabled = true;
-
+        inputIdOdontologo.disabled = true;
         editando = true;
 
-        modal.style.display = "block";
-
-    }
-    catch (error) {
-
+        modal.style.display = "flex";
+    } catch (error) {
         console.error(error);
-
-        alert("No se pudo cargar el odontólogo.");
-
+        UI.notify("No se pudo cargar la información del odontólogo.");
     }
-
 }
 
+// Eliminar odontólogo
 async function eliminarOdontologo(id) {
-
-    const confirmar = confirm("¿Desea eliminar este odontólogo?");
-
-    if (!confirmar) {
-
-        return;
-
-    }
+    const confirmar = await UI.confirm("¿Desea eliminar este odontólogo?");
+    if (!confirmar) return;
 
     try {
-
         const respuesta = await fetch(API + "/" + id, {
-
-            method: "DELETE"
-
+            method: "DELETE",
+            headers: {
+                "Accept": "application/json"
+            }
         });
 
         if (!respuesta.ok) {
-
-            alert("No se pudo eliminar el odontólogo.");
-
+            const data = await respuesta.json();
+            UI.notify(data.message || data.error || "No se pudo eliminar el odontólogo.");
             return;
-
         }
 
-        listarOdontologos();
-
-        alert("Odontólogo eliminado correctamente.");
-
-    }
-    catch (error) {
-
+        await listarOdontologos();
+        UI.notify("Odontólogo eliminado correctamente.");
+    } catch (error) {
         console.error(error);
-
-        alert("Error al eliminar el odontólogo.");
-
+        UI.notify("Error al eliminar el odontólogo.");
     }
-
 }
 
-buscarOdontologo.addEventListener("keyup", function () {
+// Buscar odontólogo
+buscarOdontologo.addEventListener("input", function () { UI.localTable(tablaOdontologos, odontologosData, UI.renderers.odontologo, this.value); });
 
-    const texto = this.value.toLowerCase();
-
-    const filas = tablaOdontologos.querySelectorAll("tr");
-
-    filas.forEach(fila => {
-
-        const contenido = fila.textContent.toLowerCase();
-
-        fila.style.display = contenido.includes(texto) ? "" : "none";
-
-    });
-
-});
-
+// Inicializar
 document.addEventListener("DOMContentLoaded", () => {
-
     listarOdontologos();
-
 });

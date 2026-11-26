@@ -9,26 +9,28 @@ return new class extends Migration
 
     public function up(): void
 {
-    Schema::create('pago', function (Blueprint $table) {
+    if (!Schema::hasTable('pago')) {
+        Schema::create('pago', function (Blueprint $table) {
 
-        $table->char('idpago', 4);
+            $table->char('idpago', 4);
 
-        $table->string('idtratamiento', 4);
+            $table->string('idtratamiento', 4);
 
-        $table->tinyInteger('cuota');
+            $table->tinyInteger('cuota');
 
-        $table->date('fecha');
+            $table->date('fecha');
 
-        $table->decimal('importe', 8, 0);
+            $table->decimal('importe', 8, 0);
 
-        $table->primary('idpago');
+            $table->primary('idpago');
 
-        $table->foreign('idtratamiento')
-              ->references('idtratamiento')
-              ->on('tratamiento');
-    });
+            $table->foreign('idtratamiento')
+                  ->references('idtratamiento')
+                  ->on('tratamiento');
+        });
 
-    DB::statement('ALTER TABLE pago ADD CONSTRAINT chk_importe CHECK (importe > 100)');
+        DB::statement('ALTER TABLE pago ADD CONSTRAINT chk_importe CHECK (importe > 100)');
+    }
 }
 
     public function down(): void

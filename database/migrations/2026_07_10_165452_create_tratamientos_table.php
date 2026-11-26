@@ -9,24 +9,26 @@ return new class extends Migration
    
     public function up(): void
 {
-    Schema::create('tratamiento', function (Blueprint $table) {
+    if (!Schema::hasTable('tratamiento')) {
+        Schema::create('tratamiento', function (Blueprint $table) {
 
-        $table->string('idtratamiento', 4);
+            $table->string('idtratamiento', 4);
 
-        $table->char('idcita', 4);
+            $table->char('idcita', 4);
 
-        $table->string('descripcion', 250);
+            $table->string('descripcion', 250);
 
-        $table->decimal('costo', 8, 0);
+            $table->decimal('costo', 8, 0);
 
-        $table->string('observaciones', 150)->nullable();
+            $table->string('observaciones', 150)->nullable();
 
-        $table->primary('idtratamiento');
+            $table->primary('idtratamiento');
 
-        $table->foreign('idcita')
-              ->references('idcita')
-              ->on('cita');
-    });
+            $table->foreign('idcita')
+                  ->references('idcita')
+                  ->on('cita');
+        });
+    }
 }
 
     public function down(): void

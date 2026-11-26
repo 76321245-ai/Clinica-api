@@ -21,7 +21,8 @@ class Pago extends Model
         'idtratamiento',
         'cuota',
         'fecha',
-        'importe'
+        'importe',
+        'metodo_pago'
     ];
 
     public function tratamiento()

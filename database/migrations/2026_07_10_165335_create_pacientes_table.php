@@ -8,16 +8,18 @@ return new class extends Migration
 {
     public function up(): void
 {
-    Schema::create('paciente', function (Blueprint $table) {
-        $table->decimal('idpaciente', 5, 0);
-        $table->string('nompaciente', 40);
-        $table->string('direccion', 40);
-        $table->string('telefono', 15)->unique();
-        $table->integer('dni');
-        $table->string('correo', 50)->nullable();
+    if (!Schema::hasTable('paciente')) {
+        Schema::create('paciente', function (Blueprint $table) {
+            $table->decimal('idpaciente', 5, 0);
+            $table->string('nompaciente', 40);
+            $table->string('direccion', 40);
+            $table->string('telefono', 15)->unique();
+            $table->integer('dni');
+            $table->string('correo', 50)->nullable();
 
-        $table->primary('idpaciente');
-    });
+            $table->primary('idpaciente');
+        });
+    }
 }
 
     public function down(): void

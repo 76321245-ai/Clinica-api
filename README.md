@@ -1,180 +1,160 @@
-# Clínica API
+# Clínica API — gestión odontológica
 
-Sistema web con API RESTful para la gestión de pacientes, odontólogos, citas, tratamientos y pagos de una clínica odontológica, desarrollado con Laravel.
+Aplicación web para administrar pacientes, odontólogos, citas, historiales clínicos, diagnósticos, tratamientos, pagos, usuarios y reportes. Incluye una API JSON utilizada por la interfaz. Desarrollada con Laravel 13, PHP 8.3, MySQL 8, Blade y JavaScript.
 
-## Requisitos
+La interfaz usa una acción principal por módulo y un menú `···` por registro. El nombre del paciente abre su historial. Pacientes y Citas buscan y paginan desde el servidor; los catálogos pequeños se filtran en el navegador. Inicio muestra únicamente datos reales y próximas citas pendientes o confirmadas.
 
-- PHP 8.2+
-- Composer
-- MySQL 8.0
-- Servidor local (Laragon, XAMPP o equivalente)
+Para mantener una carga rápida en Windows, PHP y sus dependencias se ejecutan dentro de la imagen de Docker, con OPcache y las cachés de Laravel activadas. Después de editar código PHP, vistas o JavaScript, aplica los cambios con `docker compose up -d --build`. Reiniciar el contenedor sin reconstruir la imagen no actualiza el código PHP. Los datos de MySQL permanecen en el volumen `db_data`.
 
-## Instalación
+phpMyAdmin es opcional: actívalo con `docker compose --profile admin up -d` y abre [http://127.0.0.1:8080](http://127.0.0.1:8080). Solicita las credenciales de base de datos configuradas en tu `.env`; no inicia sesión automáticamente. Las pruebas usan la base independiente `clinica_testing`, que debe prepararse antes de ejecutarlas.
 
-Clonar el repositorio y entrar al directorio:
+> **Uso local:** la configuración Docker publica la web solo en `127.0.0.1`. No se ha preparado para exponer datos clínicos a Internet. Nunca publiques respaldos reales ni archivos `.env`.
+
+## Arquitectura
+
+Este diagrama usa [Mermaid](https://mermaid.js.org/) y se renderiza directamente en GitHub:
+
+```mermaid
+flowchart LR
+    U[Usuario en navegador] -->|HTTP localhost:8000| N[Nginx]
+    N -->|PHP-FPM| L[Laravel 13]
+    L -->|Eloquent| M[(MySQL 8)]
+    L -->|Blade y API JSON| N
+    L -->|archivos y registros| V[(Volumen app_storage)]
+    M -->|datos persistentes| D[(Volumen db_data)]
+```
+
+El navegador carga las vistas Blade y llama a `/api` con la misma sesión. Nginx entrega los archivos públicos y envía las solicitudes PHP a Laravel. Docker conserva base de datos y almacenamiento en volúmenes independientes.
+
+## Instalación rápida con Docker
+
+Solo se necesita [Docker Desktop](https://www.docker.com/products/docker-desktop/) en funcionamiento y Git. No hace falta instalar PHP, Composer, Node ni MySQL en la computadora.
+
+1. Clona el proyecto y entra a la carpeta:
+
+   ```bash
+   git clone https://github.com/76321245-ai/Clinica-api.git
+   cd Clinica-api
+   ```
+
+2. Copia `.env.docker.example` a `.env`:
+
+   **Windows PowerShell:**
+
+   ```powershell
+   Copy-Item .env.docker.example .env
+   ```
+
+   **macOS/Linux:**
+
+   ```bash
+   cp .env.docker.example .env
+   ```
+
+3. Abre `.env` en un editor. Sustituye `DB_PASSWORD` y `DB_ROOT_PASSWORD` por dos contraseñas propias distintas. No uses espacios ni el carácter `#` sin comillas. Mantén este archivo privado.
+
+4. Construye la imagen y genera una clave Laravel:
+
+   ```bash
+   docker compose build
+   docker compose run --rm --no-deps app php artisan key:generate --show
+   ```
+
+   Copia el valor completo que empieza por `base64:` y pégalo en `APP_KEY=` de `.env`. Guarda el archivo. La clave debe conservarse para poder leer sesiones y datos cifrados existentes.
+
+5. Inicia los contenedores:
+
+   ```bash
+   docker compose up -d
+   docker compose ps
+   ```
+
+   En el primer arranque, MySQL crea una base vacía y Laravel ejecuta las migraciones. Espera a que `app`, `web` y `db` aparezcan activos. Si tarda, consulta `docker compose logs -f app db` y sal con Ctrl+C.
+
+6. Crea la primera cuenta administradora. El comando solicita nombre, correo y contraseña de forma interactiva; esta última debe tener al menos 12 caracteres:
+
+   ```bash
+   docker compose exec app php artisan clinica:crear-admin
+   ```
+
+7. Abre [http://127.0.0.1:8000/login](http://127.0.0.1:8000/login) e inicia sesión con el correo y la contraseña recién elegidos. La base comienza vacía; registra primero odontólogos y pacientes para poder crear citas.
+
+En Windows, macOS y Linux se usan los mismos comandos `docker compose` después de copiar el archivo. Si el puerto 8000 está ocupado, cambia `APP_PORT` y `APP_URL` en `.env` (por ejemplo, `APP_PORT=8001` y `APP_URL=http://127.0.0.1:8001`) antes de iniciar.
+
+## Qué hace cada módulo
+
+| Módulo | Uso principal |
+| --- | --- |
+| Dashboard | Resumen de la actividad de la clínica. |
+| Pacientes | Registrar y actualizar datos de contacto. |
+| Odontólogos | Registrar profesionales, especialidad y tarifa. |
+| Citas | Programar, reprogramar y cancelar citas entre paciente y odontólogo. |
+| Historial clínico | Registrar antecedentes, alergias, observaciones y diagnósticos. |
+| Tratamientos | Asociar tratamientos y costos a una cita. |
+| Pagos | Registrar cuotas, método e importe; emitir comprobante HTML o PDF. |
+| Reportes | Consultar pacientes, citas e ingresos; exportar PDF. |
+| Usuarios | Administrar cuentas y roles. |
+
+Los roles son `administrador`, `odontologo` y `paciente`. El administrador tiene acceso a Usuarios; administrador y odontólogo pueden abrir Pacientes, Odontólogos, Tratamientos y Reportes. Las demás pantallas requieren inicio de sesión. No hay registro público. Para crear odontólogos o pacientes como usuarios, primero registra la entidad correspondiente y luego vincúlala desde Usuarios.
+
+## API
+
+Las rutas están definidas en [`routes/api.php`](routes/api.php). Usan el prefijo `/api` y el middleware `auth:sanctum`; la interfaz usa la sesión del navegador. Las operaciones de escritura desde el navegador requieren token CSRF. Una solicitud sin sesión o token válido no podrá operar como usuario autenticado. No se entrega ningún token de API por defecto.
+
+| Recurso | Rutas principales |
+| --- | --- |
+| Pacientes | `GET/POST /api/pacientes`, `GET/PUT/DELETE /api/pacientes/{id}` |
+| Odontólogos | `GET/POST /api/odontologos`, `GET/PUT/DELETE /api/odontologos/{id}` |
+| Citas | CRUD `/api/citas`; `PATCH /api/citas/{id}/cancelar`, `PATCH /api/citas/{id}/reprogramar` |
+| Historiales | `GET/POST /api/historiales`, `GET/PUT/DELETE /api/historiales/{id}`, `GET /api/historiales/paciente/{idpaciente}` |
+| Diagnósticos | `POST /api/diagnosticos`, `DELETE /api/diagnosticos/{id}` |
+| Tratamientos | CRUD `/api/tratamientos` |
+| Pagos | CRUD `/api/pagos` |
+| Reportes | `GET /api/reportes/pacientes`, `/citas`, `/ingresos` |
+| Usuarios | CRUD `/api/usuarios` (administrador) |
+
+CRUD significa listar, crear, ver, actualizar y eliminar con `GET`, `POST`, `GET`, `PUT` y `DELETE`. Algunos identificadores se proporcionan manualmente: odontólogo `O001`, cita `C001`, tratamiento `T001` y pago `P001`. La validación exacta de campos y reglas está en los controladores de [`app/Http/Controllers/Api`](app/Http/Controllers/Api). Los comprobantes están en `/pagos/{id}/comprobante` y `/pagos/{id}/comprobante/pdf`.
+
+## Operación y datos
 
 ```bash
-git clone https://github.com/76321245-ai/Clinica-api.git
-cd Clinica-api
+# Ver el estado y los registros
+docker compose ps
+docker compose logs -f app
+
+# Detener y volver a iniciar sin borrar la base
+docker compose down
+docker compose up -d
+
+# Actualizar tras descargar cambios
+git pull
+docker compose up -d --build
+
 ```
 
-Instalar dependencias de PHP:
+Los datos de MySQL se conservan en el volumen `db_data` y los archivos de Laravel en `app_storage`. **`docker compose down -v` elimina esos volúmenes y todos los datos de la instalación.** Para respaldar la base:
 
 ```bash
-composer install
+docker compose exec -T db sh -c 'exec mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" clinica' > clinica_respaldo.sql
 ```
 
-Copiar el archivo de entorno y generar la clave de la aplicación:
+Guarda el respaldo fuera del repositorio y con acceso restringido: puede contener información personal y clínica. Para restaurarlo en una instalación vacía, usa un cliente MySQL o `docker compose exec -T db mysql -u clinica -p clinica < clinica_respaldo.sql` (pedirá la contraseña). No importes `clinica_backup.sql` ni `database/clinica.sql` para instalar desde GitHub: son respaldos locales excluidos de la publicación.
 
-```bash
-cp .env.example .env
-php artisan key:generate
-```
+## Solución de problemas
 
-Configurar la base de datos en `.env`:
+- **No abre la web:** comprueba que Docker Desktop esté iniciado y revisa `docker compose ps` y `docker compose logs app web db`. Confirma que `APP_URL` corresponda al puerto publicado.
+- **Error de conexión a MySQL al arrancar:** espera a que la comprobación de salud de `db` termine y consulta `docker compose logs db`. Tras cambiar contraseñas de una base ya creada, también debes actualizar la contraseña del usuario dentro de MySQL; las variables de inicialización solo se aplican a volúmenes nuevos.
+- **Error de clave de aplicación:** comprueba que `APP_KEY` en `.env` contiene el valor completo `base64:...` y reinicia con `docker compose up -d --force-recreate app`.
+- **No llegan correos de recuperación:** por defecto `MAIL_MAILER=log`; el enlace se registra en `storage/logs` dentro del contenedor. Para envío real, configura un proveedor SMTP en tu `.env` privado.
 
-```
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=clinica
-DB_USERNAME=root
-DB_PASSWORD=
-```
+## Estructura y desarrollo
 
-Crear la base de datos y las tablas ejecutando el script incluido:
+- `app/`: modelos, controladores y middleware de roles.
+- `routes/web.php`: páginas, autenticación y exportaciones.
+- `routes/api.php`: endpoints JSON.
+- `resources/views/` y `public/js/`: interfaz Blade y JavaScript.
+- `database/migrations/`: esquema inicial y cambios posteriores.
+- `tests/`: pruebas automatizadas.
+- `docker/`, `Dockerfile`, `docker-compose.yml`: PHP-FPM, Nginx y MySQL.
 
-```
-database/clinica.sql
-```
-
-(ábrelo con HeidiSQL, MySQL Workbench o phpMyAdmin — crea la base `Clinica`, sus tablas, llaves foráneas, restricciones y datos de ejemplo).
-
-Crear un usuario para iniciar sesión (no hay registro público):
-
-```bash
-php artisan tinker
-```
-
-```php
-$user = new \App\Models\User();
-$user->name = 'Admin';
-$user->email = 'admin@clinica.com';
-$user->password = '123456'; // se hashea automáticamente
-$user->save();
-exit
-```
-
-Iniciar el servidor de desarrollo:
-
-```bash
-php artisan serve
-```
-
-La aplicación estará disponible en `http://127.0.0.1:8000`.
-
-## Autenticación
-
-El sistema usa el sistema de autenticación nativo de Laravel (guard `web`), con sesiones y contraseñas hasheadas (bcrypt). No es autenticación por token: el acceso a los módulos y a las rutas de la API depende de tener una sesión iniciada en el navegador.
-
-**Iniciar sesión**
-
-```
-POST /login
-Content-Type: application/x-www-form-urlencoded
-
-email=admin@clinica.com
-password=123456
-```
-
-Respuesta exitosa: redirección a `/` (Dashboard) con la sesión ya iniciada.
-
-**Cerrar sesión**
-
-```
-POST /logout
-```
-
-Todas las rutas de vistas y de la API (excepto `/login`) requieren sesión activa; de lo contrario redirigen a `/login`.
-
-## Endpoints
-
-### Vistas
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/login` | Formulario de inicio de sesión |
-| GET | `/` | Dashboard |
-| GET | `/pacientes` | Vista del módulo Pacientes |
-| GET | `/odontologos` | Vista del módulo Odontólogos |
-| GET | `/citas` | Vista del módulo Citas |
-| GET | `/tratamientos` | Vista del módulo Tratamientos |
-| GET | `/pagos` | Vista del módulo Pagos |
-
-### API — Pacientes
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/api/pacientes` | Listar todos los pacientes |
-| POST | `/api/pacientes` | Registrar un paciente |
-| GET | `/api/pacientes/{id}` | Ver un paciente |
-| PUT | `/api/pacientes/{id}` | Actualizar un paciente |
-| DELETE | `/api/pacientes/{id}` | Eliminar un paciente |
-
-### API — Odontólogos
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/api/odontologos` | Listar todos los odontólogos |
-| POST | `/api/odontologos` | Registrar un odontólogo |
-| GET | `/api/odontologos/{id}` | Ver un odontólogo |
-| PUT | `/api/odontologos/{id}` | Actualizar un odontólogo |
-| DELETE | `/api/odontologos/{id}` | Eliminar un odontólogo |
-
-### API — Citas
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/api/citas` | Listar todas las citas (incluye datos de paciente y odontólogo) |
-| POST | `/api/citas` | Registrar una cita |
-| GET | `/api/citas/{id}` | Ver una cita |
-| PUT | `/api/citas/{id}` | Actualizar una cita |
-| DELETE | `/api/citas/{id}` | Eliminar una cita |
-
-### API — Tratamientos
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/api/tratamientos` | Listar todos los tratamientos (incluye cita, paciente y odontólogo) |
-| POST | `/api/tratamientos` | Registrar un tratamiento |
-| GET | `/api/tratamientos/{id}` | Ver un tratamiento |
-| PUT | `/api/tratamientos/{id}` | Actualizar un tratamiento |
-| DELETE | `/api/tratamientos/{id}` | Eliminar un tratamiento |
-
-### API — Pagos
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/api/pagos` | Listar todos los pagos (incluye tratamiento, cita y paciente) |
-| POST | `/api/pagos` | Registrar un pago (importe > 100) |
-| GET | `/api/pagos/{id}` | Ver un pago |
-| PUT | `/api/pagos/{id}` | Actualizar un pago |
-| DELETE | `/api/pagos/{id}` | Eliminar un pago |
-
-## Pruebas
-
-```bash
-php artisan test --verbose
-```
-
-Con cobertura (requiere Xdebug o PCOV):
-
-```bash
-php artisan test --coverage --verbose
-```
-
-## Notas
-
-- Las claves primarias de `paciente`, `odontologo`, `cita`, `tratamiento` y `pago` no son autoincrementales; se ingresan manualmente siguiendo el formato definido en cada tabla (por ejemplo `O001`, `C001`, `T001`, `P001`).
-- El frontend (Blade + JavaScript) consume estos mismos endpoints mediante `fetch`, sin recargar la página en cada operación.
-- No existe registro público de usuarios; los usuarios se crean manualmente vía `php artisan tinker`.
+Para desarrollo PHP sin Docker se requieren PHP 8.3+, Composer y MySQL 8. La ruta recomendada para una instalación nueva es Docker. Los archivos `.env`, volcados SQL y documentos de trabajo quedan fuera del repositorio para evitar publicar credenciales y datos de pacientes.
