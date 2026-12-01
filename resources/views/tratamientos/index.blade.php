@@ -61,9 +61,10 @@
                     </div>
                     <div>
                         <label for="selectCita">Cita Asociada <span style="color: #ef4444;">*</span></label>
-                        <select id="selectCita" required>
+                        <select id="selectCita" aria-describedby="ayudaCitasTratamiento" required>
                             <option value="">Seleccione una cita</option>
                         </select>
+                        <small id="ayudaCitasTratamiento" class="field-help">Las citas canceladas aparecen deshabilitadas y no se pueden seleccionar para un tratamiento nuevo.</small>
                     </div>
                 </div>
 
@@ -86,7 +87,8 @@
                 <input aria-label="Ej: Profilaxis y destartraje ultrasónico" type="text" id="descripcion" placeholder="Ej: Profilaxis y destartraje ultrasónico" required>
 
                 <label for="costo">Costo (S/.) <span style="color: #ef4444;">*</span></label>
-                <input aria-label="Ej: 150.00" type="text" id="costo" inputmode="decimal" placeholder="Ej: 150.00" required>
+                <input aria-label="Ej: 150.00" type="text" id="costo" inputmode="decimal" maxlength="11" placeholder="Ej: 150.00" aria-describedby="limiteCosto" required>
+                <small id="limiteCosto">Hasta S/ 99999999.99 y 2 decimales.</small>
 
                 <label for="observaciones">Observaciones Clínicas <span style="color: #ef4444;">*</span></label>
                 <input aria-label="Ej: Sesión completada, control en 6 meses" type="text" id="observaciones" placeholder="Ej: Sesión completada, control en 6 meses" required>

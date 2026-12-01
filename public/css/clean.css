@@ -90,3 +90,19 @@ input::placeholder,textarea::placeholder{color:#5d6d80;opacity:1}
 .modal label{color:#40566a}.modal input,.modal select,.modal textarea{border-color:#aebdcb;color:#20333f}
 .modal-header [role="button"]{color:#3f566f;background:#edf2f8;border:1px solid #c6d1df;border-radius:7px;display:inline-grid;place-items:center;min-width:32px;min-height:32px;cursor:pointer}
 @media(max-width:600px){.more-actions summary{min-width:102px;min-height:40px;padding:8px 10px}.actions-popover button,.actions-popover a{min-height:44px}}
+.field-help{display:block;margin-top:7px;color:#536579;font-size:12px;line-height:1.45}
+.appointment-status{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.overdue-label{display:inline-flex;padding:4px 8px;border:1px solid #d99aa6;border-radius:5px;background:#fce7ea;color:#a12739;font-size:11px;font-weight:700}
+@media(max-width:700px){
+  .record-cards{overflow:visible}
+  .record-cards table,.record-cards tbody,.record-cards tr,.record-cards td{display:block;width:100%}
+  .record-cards thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .record-cards tbody tr{padding:12px 15px;border-bottom:1px solid #dce5e2}
+  .record-cards tbody tr:last-child{border-bottom:0}
+  .record-cards tbody td{display:grid;grid-template-columns:minmax(88px,32%) minmax(0,1fr);gap:10px;align-items:start;padding:8px 0;border:0;overflow-wrap:anywhere}
+  .record-cards tbody td::before{content:attr(data-label);color:#425872;font-size:11px;font-weight:700}
+  .record-cards tbody td:last-child .row-actions{justify-content:flex-start}
+  .record-cards tbody td[colspan]{display:block;text-align:center}
+  .record-cards tbody td[colspan]::before{content:none}
+  .record-cards .table-footer{min-width:0;flex-wrap:wrap}
+}

@@ -67,8 +67,14 @@
     };
     const table = (tbody, records, render, empty = 'No se encontraron registros.') => {
         document.querySelectorAll('.more-actions[open]').forEach(d => d.open = false);
+        tbody.closest('.table-container')?.classList.add('record-cards');
         const fragment = document.createDocumentFragment();
-        records.forEach(record => fragment.append(row(render(record))));
+        const labels = [...tbody.closest('table').tHead.rows[0].cells].map(cell => cell.textContent.trim() || cell.getAttribute('aria-label') || '');
+        records.forEach(record => {
+            const tr = row(render(record));
+            [...tr.cells].forEach((cell, index) => cell.setAttribute('data-label', labels[index]));
+            fragment.append(tr);
+        });
         if (!records.length) {
             const td = el('td'); td.colSpan = tbody.closest('table').tHead.rows[0].cells.length;
             const box = el('div', null, 'empty-state'); box.append(el('h3', empty), el('p', 'Prueba otra búsqueda o agrega un nuevo registro.')); td.append(box);
@@ -149,6 +155,26 @@
     document.addEventListener('scroll', () => document.querySelectorAll('.more-actions[open]').forEach(d => d.open=false), true);
     document.addEventListener('keydown', event => {if(event.key==='Escape'){closeSidebar(); document.querySelectorAll('.more-actions[open]').forEach(d => d.open=false);}});
     document.addEventListener('DOMContentLoaded', () => {
+        // Match the API plain-text policy before a module saves its modal.
+        document.addEventListener('click', event => {
+            const button = event.target.closest('button[id^="guardar"],button[id^="btnGuardar"]');
+            const modal = button?.closest('.modal');
+            if (!modal) return;
+            const decoder = document.createElement('textarea');
+            const invalid = [...modal.querySelectorAll('input[type="text"],textarea')].find(field => {
+                if (field.disabled) return false;
+                let value = field.value;
+                for (let i = 0; i < 3; i++) { decoder.innerHTML = value; value = decoder.value; }
+                return /[<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value);
+            });
+            if (!invalid) return;
+            event.preventDefault(); event.stopImmediatePropagation();
+            const message = 'Este campo solo admite texto simple, sin etiquetas HTML ni scripts.';
+            const alert = modal.querySelector('[id^="alerta"]');
+            if (alert) { alert.textContent = message; alert.style.display = 'block'; alert.setAttribute('role', 'alert'); }
+            else notify(message);
+            invalid.classList.add('input-error'); invalid.focus();
+        }, true);
         // Existing module forms keep their event handlers and gain keyboard support.
         document.querySelectorAll('.modal').forEach(modal => {
             modal.setAttribute('role','dialog'); modal.setAttribute('aria-modal','true');

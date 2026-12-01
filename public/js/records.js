@@ -1,15 +1,28 @@
 /* Consistent record lists and contextual actions across the clinic. */
 (() => {
-    const {pair,link,actions,badge,money,date} = UI;
+    const {el,pair,link,actions,badge,money,date} = UI;
     const id = value => encodeURIComponent(String(value));
     const isStaff = () => ['administrador','odontologo'].includes(window.USER_ROLE);
+    const appointmentStatus = c => {
+        const wrapper = el('div', null, 'appointment-status');
+        wrapper.append(badge(c.estado));
+        if (c.estado === 'pendiente' && c.fecha) {
+            const scheduled = new Date(`${String(c.fecha).slice(0,10)}T${String(c.hora || '23:59:59').slice(0,8)}`);
+            if (!Number.isNaN(scheduled.getTime()) && scheduled < new Date()) {
+                const warning = el('span', 'Fecha vencida', 'overdue-label');
+                warning.title = 'La fecha y hora de esta cita ya pasaron; su estado sigue pendiente.';
+                wrapper.append(warning);
+            }
+        }
+        return wrapper;
+    };
     UI.renderers = {
         paciente: p => [pair(link(p.nompaciente, '/historial-clinico/'+id(p.idpaciente)), 'Ficha #'+p.idpaciente), p.dni ?? p.Dni, pair(p.telefono, p.correo), actions([
             {label:'Ver historial', href:'/historial-clinico/'+id(p.idpaciente)},
             {label:'Editar paciente',run:()=>editarPaciente(p.idpaciente)},
             {label:'Eliminar paciente',danger:true,run:()=>eliminarPaciente(p.idpaciente)}
         ])],
-        cita: c => [pair(c.paciente?.nompaciente || c.idpaciente, c.idcita), pair(date(c.fecha),(c.hora||'').slice(0,5)), c.odontologo?.nomodontologo || c.idodontologo, badge(c.estado), actions([
+        cita: c => [pair(c.paciente?.nompaciente || c.idpaciente, c.idcita), pair(date(c.fecha),(c.hora||'').slice(0,5)), c.odontologo?.nomodontologo || c.idodontologo, appointmentStatus(c), actions([
             {label:'Editar cita',run:()=>editarCita(c.idcita)},
             !['cancelada','atendido'].includes(c.estado) && {label:'Reprogramar',run:()=>abrirReprogramar(c.idcita)},
             !['cancelada','atendido'].includes(c.estado) && {label:'Cancelar cita',danger:true,run:()=>cancelarCita(c.idcita)},

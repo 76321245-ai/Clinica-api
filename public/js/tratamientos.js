@@ -72,6 +72,7 @@ document.addEventListener("keydown", function (e) {
 
 function limpiarFormulario() {
     document.getElementById("idTratamiento").value = "";
+    selectCita.querySelector('[data-vinculo-existente]')?.remove();
     selectCita.value = "";
     document.getElementById("tipoTratamiento").value = "";
     document.getElementById("descripcion").value = "";
@@ -103,12 +104,20 @@ async function cargarCitas() {
         const respuesta = await fetch(API_CITAS);
         const citas = await respuesta.json();
         selectCita.innerHTML = '<option value="">Seleccione una cita</option>';
+        const canceladas = citas.filter(c => String(c.estado || '').toLowerCase() === 'cancelada');
+        const ayuda = document.getElementById('ayudaCitasTratamiento');
+        if (ayuda && canceladas.length) {
+            const muestra = canceladas.slice(0, 3).map(c => c.idcita).join(', ');
+            ayuda.textContent = `Citas canceladas no disponibles: ${muestra}${canceladas.length > 3 ? ` y ${canceladas.length - 3} más` : ''}. Aparecen deshabilitadas en la lista.`;
+        }
 
         citas.forEach(c => {
             const nombrePaciente = c.paciente ? c.paciente.nompaciente : c.idpaciente;
             const opcion = document.createElement("option");
             opcion.value = c.idcita;
-            opcion.textContent = `${c.idcita} - ${nombrePaciente} (${c.fecha})`;
+            const cancelada = String(c.estado || '').toLowerCase() === 'cancelada';
+            opcion.disabled = cancelada;
+            opcion.textContent = `${c.idcita} - ${nombrePaciente} (${c.fecha})${cancelada ? ' — Cancelada: no disponible' : ''}`;
             selectCita.appendChild(opcion);
         });
     } catch (error) {
@@ -165,6 +174,13 @@ guardarTratamiento.addEventListener("click", async () => {
         return;
     }
 
+    if (!/^\d{1,8}(\.\d{1,2})?$/.test(tratamiento.costo) || Number(tratamiento.costo) > 99999999.99) {
+        costoInput.classList.add("input-error");
+        mostrarAlerta("El costo admite hasta 8 dígitos enteros y 2 decimales; máximo S/ 99999999.99.");
+        costoInput.focus();
+        return;
+    }
+
     guardarTratamiento.disabled = true;
     guardarTratamiento.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Guardando...';
 
@@ -210,6 +226,13 @@ async function editarTratamiento(id) {
         limpiarFormulario();
         document.getElementById("tituloModal").textContent = "Editar Tratamiento";
         document.getElementById("idTratamiento").value = tratamiento.idtratamiento;
+        if (tratamiento.idcita && ![...selectCita.options].some(opcion => opcion.value === tratamiento.idcita)) {
+            const existente = document.createElement('option');
+            existente.value = tratamiento.idcita;
+            existente.textContent = `${tratamiento.idcita} - cita vinculada anteriormente (no disponible para nuevos tratamientos)`;
+            existente.dataset.vinculoExistente = 'true';
+            selectCita.appendChild(existente);
+        }
         selectCita.value = tratamiento.idcita;
         document.getElementById("tipoTratamiento").value = tratamiento.tipo_tratamiento ?? "Otro";
         document.getElementById("descripcion").value = tratamiento.descripcion;

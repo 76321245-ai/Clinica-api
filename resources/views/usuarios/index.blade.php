@@ -69,6 +69,7 @@
                     <div>
                         <label>Rol de Acceso <span style="color: #ef4444;">*</span></label>
                         <select id="userRol" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-weight: 600;">
+                            <option value="">Seleccione un rol</option>
                             <option value="administrador">Administrador</option>
                             <option value="odontologo">Odontólogo</option>
                             <option value="paciente">Paciente</option>
@@ -89,7 +90,7 @@
                 <div id="grupoVinculoOdontologo" style="display: none; margin-top: 10px;">
                     <label>Vincular a Odontólogo de la Clínica</label>
                     <select id="userOdontologo" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;">
-                        <option value="">-- Sin vinculación directa --</option>
+                        <option value="">Seleccione un odontólogo</option>
                         @foreach($odontologos as $od)
                             <option value="{{ $od->idodontologo }}">{{ $od->idodontologo }} - {{ $od->nomodontologo }} ({{ $od->especialidad }})</option>
                         @endforeach
@@ -100,11 +101,12 @@
                 <div id="grupoVinculoPaciente" style="display: none; margin-top: 10px;">
                     <label>Vincular a Paciente Registrado</label>
                     <select id="userPaciente" style="width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px;">
-                        <option value="">-- Sin vinculación directa --</option>
+                        <option value="">Seleccione un paciente</option>
                         @foreach($pacientes as $pac)
                             <option value="{{ $pac->idpaciente }}">{{ $pac->idpaciente }} - {{ $pac->nompaciente }} (DNI: {{ $pac->dni }})</option>
                         @endforeach
                     </select>
+                    <small class="field-help">Una cuenta de Paciente requiere una ficha vinculada. Selecciónala para que pueda consultar sus citas e historial.</small>
                 </div>
 
                 <br>

@@ -21,12 +21,12 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:100',
+            'name' => ['required', 'string', 'max:100', new \App\Rules\PlainText()],
             'email' => 'required|email|max:100|unique:users,email',
             'password' => 'required|string|min:6',
             'rol' => 'required|in:administrador,odontologo,paciente',
-            'idodontologo' => 'nullable|string|max:4',
-            'idpaciente' => 'nullable|numeric',
+            'idodontologo' => 'required_if:rol,odontologo|nullable|string|max:4|exists:odontologo,idodontologo',
+            'idpaciente' => 'required_if:rol,paciente|nullable|integer|exists:paciente,idpaciente',
         ]);
 
         $userData = [
@@ -58,12 +58,12 @@ class UserController extends Controller
         $user = User::findOrFail($id);
 
         $request->validate([
-            'name' => 'sometimes|required|string|max:100',
+            'name' => ['sometimes', 'required', 'string', 'max:100', new \App\Rules\PlainText()],
             'email' => 'sometimes|required|email|max:100|unique:users,email,' . $id,
             'password' => 'nullable|string|min:6',
             'rol' => 'sometimes|required|in:administrador,odontologo,paciente',
-            'idodontologo' => 'nullable|string|max:4',
-            'idpaciente' => 'nullable|numeric',
+            'idodontologo' => 'required_if:rol,odontologo|nullable|string|max:4|exists:odontologo,idodontologo',
+            'idpaciente' => 'required_if:rol,paciente|nullable|integer|exists:paciente,idpaciente',
         ]);
 
         $userData = [
@@ -76,9 +76,20 @@ class UserController extends Controller
             $userData['password'] = Hash::make($request->password);
         }
 
-        if ($request->has('rol')) {
-            $userData['idodontologo'] = $request->rol === 'odontologo' ? $request->idodontologo : null;
-            $userData['idpaciente'] = $request->rol === 'paciente' ? $request->idpaciente : null;
+        if ($user->isAdministrador() && $userData['rol'] !== 'administrador'
+            && ((string) $request->user()->id === (string) $user->id
+                || User::where('rol', 'administrador')->count() <= 1)) {
+            return response()->json(['message' => 'No puedes quitar el acceso de tu propia cuenta activa ni del último administrador.'], 422);
+        }
+
+        $userData['idodontologo'] = $userData['rol'] === 'odontologo'
+            ? $request->input('idodontologo', $user->idodontologo) : null;
+        $userData['idpaciente'] = $userData['rol'] === 'paciente'
+            ? $request->input('idpaciente', $user->idpaciente) : null;
+
+        if (($userData['rol'] === 'odontologo' && !$userData['idodontologo'])
+            || ($userData['rol'] === 'paciente' && !$userData['idpaciente'])) {
+            return response()->json(['message' => 'El rol requiere un perfil clínico válido.'], 422);
         }
 
         $user->update($userData);
