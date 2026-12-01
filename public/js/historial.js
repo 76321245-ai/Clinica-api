@@ -104,9 +104,9 @@ async function cargarHistorialPaciente(idpaciente) {
         document.getElementById("histDireccionPaciente").textContent = p.direccion || "-";
         document.getElementById("histCorreoPaciente").textContent = p.correo || "Sin correo";
 
-        document.getElementById("badgeTotalHistoriales").textContent = `${historiales.length} Historial(es)`;
-        document.getElementById("badgeTotalDiagnosticos").textContent = `${diagnosticos.length} Diagnóstico(s)`;
-        document.getElementById("badgeTotalTratamientos").textContent = `${tratamientos.length} Tratamiento(s)`;
+        document.getElementById("badgeTotalHistoriales").textContent = `${historiales.length} ${historiales.length === 1 ? 'Historial' : 'Historiales'}`;
+        document.getElementById("badgeTotalDiagnosticos").textContent = `${diagnosticos.length} ${diagnosticos.length === 1 ? 'Diagnóstico' : 'Diagnósticos'}`;
+        document.getElementById("badgeTotalTratamientos").textContent = `${tratamientos.length} ${tratamientos.length === 1 ? 'Tratamiento' : 'Tratamientos'}`;
 
         renderizarHistoriales(historiales);
         renderizarDiagnosticos(diagnosticos);
@@ -430,6 +430,12 @@ if (btnGuardarTratamientoHist) {
 
         if (!/^\d+(\.\d{1,2})?$/.test(costoVal) || Number(costoVal) <= 0) {
             mostrarAlertaHist("alertaTratamientoHist", "El costo debe ser un valor numérico válido mayor a 0.");
+            return;
+        }
+
+        if (!/^\d{1,8}(\.\d{1,2})?$/.test(costoVal) || Number(costoVal) > 99999999.99) {
+            mostrarAlertaHist("alertaTratamientoHist", "El costo admite hasta 8 dígitos enteros y 2 decimales; máximo S/ 99999999.99.");
+            document.getElementById("histCostoTrat").focus();
             return;
         }
 

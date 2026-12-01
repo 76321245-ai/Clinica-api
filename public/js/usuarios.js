@@ -81,7 +81,7 @@ function limpiarFormularioUsuario() {
     userId.value = "";
     userName.value = "";
     userEmail.value = "";
-    userRol.value = "administrador";
+    userRol.value = "";
     userPassword.value = "";
     userOdontologo.value = "";
     userPaciente.value = "";
@@ -139,6 +139,19 @@ btnGuardarUsuario.addEventListener("click", async () => {
 
     if (!name || !email || !rol) {
         mostrarAlerta("Todos los campos obligatorios deben completarse. No se permiten campos vacíos.", "error");
+        if (!rol) userRol.focus();
+        return;
+    }
+
+    if (rol === "paciente" && !idpaciente) {
+        mostrarAlerta("Selecciona una ficha de paciente para guardar esta cuenta.", "error");
+        userPaciente.focus();
+        return;
+    }
+
+    if (rol === "odontologo" && !idodontologo) {
+        mostrarAlerta("Selecciona un odontólogo de la clínica para guardar esta cuenta.", "error");
+        userOdontologo.focus();
         return;
     }
 

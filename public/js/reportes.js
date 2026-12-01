@@ -166,7 +166,7 @@ function renderizarReporte(data) {
                 <td>${p.telefono ?? "-"}</td>
                 <td>${p.direccion ?? "-"}</td>
                 <td>${p.correo ?? "-"}</td>
-                <td><span class="status-pill confirmada">${p.citas_count ?? 0} cita(s)</span></td>
+                <td><span class="status-pill confirmada">${p.citas_count ?? 0} ${Number(p.citas_count) === 1 ? 'cita' : 'citas'}</span></td>
             </tr>
         `).join("") : `<tr><td colspan="7" style="text-align:center; padding:24px; color:#64748b;">No se encontraron pacientes en el periodo seleccionado.</td></tr>`;
     } else if (data.tipo === "citas") {
